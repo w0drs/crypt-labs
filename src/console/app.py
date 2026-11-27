@@ -3,14 +3,17 @@ import sys
 
 from ..algorithms import CaesarCipher, FeistelCipher, PermutationCipher, VigenereCipher
 from ..tools.validation import remove_spaces
+from ..tools.hex_data import parse_hex
+from .lab3 import CIPHERS, demo, describe
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Classical ciphers (educational use only).")
-    parser.add_argument("algorithm", choices=["caesar", "vigenere", "permutation", "feistel"])
-    parser.add_argument("action", choices=["encrypt", "decrypt", "check", "avalanche"])
-    parser.add_argument("--text", help="Text; prompted for if omitted.")
-    parser.add_argument("--key", help="Integer, keyword, or permutation; Feistel: 0..65535 or 0x1234.")
+    parser = argparse.ArgumentParser(description="Cryptography labs: classical, block and stream ciphers (educational use only).")
+    parser.add_argument("algorithm", choices=["caesar", "vigenere", "permutation", "feistel", "gost", "aes", "rc4"])
+    parser.add_argument("action", choices=["encrypt", "decrypt", "check", "avalanche", "demo"])
+    parser.add_argument("--text", help="Text (gost/aes/rc4: hex bytes); prompted for if omitted.")
+    parser.add_argument("--expected", help="Expected hex ciphertext for gost/aes/rc4 check.")
+    parser.add_argument("--key", help="Integer, keyword, or permutation; Feistel: 0..65535 or 0x1234; gost/aes/rc4: hex bytes.")
     parser.add_argument("--rounds", type=int, help="Feistel rounds (at least 4; default: 8).")
     parser.add_argument("--block", help="16-bit block for avalanche, e.g. 0x1234 (default: 0x1234).")
     parser.add_argument("--alphabet", choices=["en", "ru"], default="en")
@@ -22,6 +25,12 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
+        if args.action == "demo" and args.algorithm not in CIPHERS:
+            raise ValueError("demo is available only for gost, aes and rc4")
+        if args.expected is not None and not (args.algorithm in CIPHERS and args.action == "check"):
+            raise ValueError("--expected is available only for gost/aes/rc4 check")
+        if args.action == "demo" and any(value is not None for value in (args.text, args.key)):
+            raise ValueError("demo uses a fixed published vector; omit --text and --key")
         if args.action == "avalanche" and args.algorithm != "feistel":
             raise ValueError("Исследование лавинного эффекта доступно только для feistel")
         if args.rounds is not None and args.algorithm != "feistel":
@@ -33,10 +42,37 @@ def main(argv: list[str] | None = None) -> int:
         ):
             raise ValueError("Параметр --original-length используется только при расшифровании перестановочным шифром.")
 
+        if args.action == "demo":
+            return demo(args.algorithm)
+
         text = "" if args.action == "avalanche" else (
             args.text if args.text is not None else input("Text: ")
         )
         raw_key = args.key if args.key is not None else input("Key: ")
+        if args.algorithm in CIPHERS:
+            cipher = CIPHERS[args.algorithm]()
+            if args.action == "encrypt":
+                print(cipher.encrypt(text, raw_key))
+            elif args.action == "decrypt":
+                print(cipher.decrypt(text, raw_key))
+            else:
+                describe(args.algorithm)
+                encrypted = cipher.encrypt(text, raw_key)
+                decrypted = cipher.decrypt(encrypted, raw_key)
+                restored_ok = parse_hex(decrypted) == parse_hex(text)
+                vector_ok = True
+                if args.algorithm == "rc4":
+                    print(f"Keystream (first 16 bytes): {cipher.keystream(parse_hex(raw_key), 16).hex()}")
+                if args.expected is not None:
+                    vector_ok = parse_hex(encrypted) == parse_hex(args.expected, "Expected ciphertext")
+                    print(f"Expected: {args.expected.lower()}")
+                    print(f"Vector matches: {vector_ok}")
+                print(f"Encrypted: {encrypted}")
+                print(f"Decrypted: {decrypted}")
+                print(f"Dk(Ek(m)) == m: {restored_ok}")
+                return 0 if restored_ok and vector_ok else 1
+            return 0
+
         if args.algorithm == "caesar":
             cipher = CaesarCipher(args.alphabet)
             key = int(raw_key)
