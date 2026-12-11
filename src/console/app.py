@@ -8,7 +8,10 @@ from .lab3 import CIPHERS, demo, describe
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Cryptography labs: classical, block and stream ciphers (educational use only).")
+    parser = argparse.ArgumentParser(
+        description="Cryptography labs: classical, block and stream ciphers (educational use only).",
+        epilog="Lab 4 (document encryption): python main.py hybrid --help",
+    )
     parser.add_argument("algorithm", choices=["caesar", "vigenere", "permutation", "feistel", "gost", "aes", "rc4"])
     parser.add_argument("action", choices=["encrypt", "decrypt", "check", "avalanche", "demo"])
     parser.add_argument("--text", help="Text (gost/aes/rc4: hex bytes); prompted for if omitted.")
@@ -22,6 +25,11 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["hybrid"]:
+        from .lab4 import main as hybrid_main
+
+        return hybrid_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     try:

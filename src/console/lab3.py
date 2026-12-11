@@ -2,9 +2,6 @@
 
 from ..algorithms import AES128Cipher, GOST28147Cipher, RC4Cipher
 
-
-# GOST: first ECB block of libgcl3 vector, reproduced in PyGOST test_gost28147.py.
-# AES: FIPS 197, Appendix C.1 (2001). RC4: RFC 6229, 40-bit key, offset 0.
 VECTORS = {
     "gost": {
         "key": "0475f6e05038fbfad2c7c390edb3ca3d1547124291ae1e8a2f79cd9ed2bcefbd",

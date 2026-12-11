@@ -40,7 +40,6 @@ class GOST28147Cipher(EncoderDecoderClass):
         n2 = int.from_bytes(block[4:], "little")
         for index in indices:
             n1, n2 = n2 ^ self._round_function(n1, words[index]), n1
-        # Undo the last swap: output is N2 || N1, both little-endian.
         return n2.to_bytes(4, "little") + n1.to_bytes(4, "little")
 
     def encrypt_block(self, block: bytes, key: bytes) -> bytes:
