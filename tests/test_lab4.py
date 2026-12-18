@@ -112,6 +112,25 @@ class HybridTests(unittest.TestCase):
             decrypt_document(second, self.private, self.output, self.password)
         self.assertEqual(self.output.read_bytes(), b"keep")
 
+    def test_demo_preserves_artifacts_without_keys(self):
+        from scripts.demo_lab4 import create_run_directory, run_demo
+
+        source = self.root / "input.txt"
+        source.write_bytes(b"first line\r\nsecond line\n")
+        output_dir = self.root / "results"
+        with contextlib.redirect_stdout(io.StringIO()) as stdout:
+            work = run_demo(source, output_dir=output_dir)
+        self.assertIn(str(work), stdout.getvalue())
+        self.assertEqual(work.parent, output_dir.resolve())
+        self.assertEqual({path.name for path in work.iterdir()}, {
+            "document.zip", "ciphertext.txt", "restored.txt", "second.zip", "tampered.zip",
+        })
+        self.assertEqual((work / "restored.txt").read_bytes(), source.read_bytes())
+        ciphertext = bytes.fromhex((work / "ciphertext.txt").read_text(encoding="ascii"))
+        self.assertEqual(ciphertext, self.entries(work / "document.zip")["ciphertext.bin"])
+        self.assertNotEqual(work, create_run_directory(output_dir))
+        self.assertTrue((work / "document.zip").is_file())
+
     def test_bad_zip_and_extra_entry(self):
         invalid = self.root / "invalid.zip"
         invalid.write_bytes(b"not a ZIP")

@@ -10,7 +10,8 @@ from .lab3 import CIPHERS, demo, describe
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description="Cryptography labs: classical, block and stream ciphers (educational use only).",
-        epilog="Lab 4 (document encryption): python main.py hybrid --help",
+        epilog=("Lab 4: python main.py hybrid --help; "
+                "Lab 5: python main.py signature --help"),
     )
     parser.add_argument("algorithm", choices=["caesar", "vigenere", "permutation", "feistel", "gost", "aes", "rc4"])
     parser.add_argument("action", choices=["encrypt", "decrypt", "check", "avalanche", "demo"])
@@ -30,6 +31,10 @@ def main(argv: list[str] | None = None) -> int:
         from .lab4 import main as hybrid_main
 
         return hybrid_main(argv[1:])
+    if argv[:1] == ["signature"]:
+        from .lab5 import main as signature_main
+
+        return signature_main(argv[1:])
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
